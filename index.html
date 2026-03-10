@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小车控制面板</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 28px;
+            font-weight: 600;
+        }
+        .status-bar {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .button {
+            padding: 12px 24px;
+            margin: 8px;
+            font-size: 14px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        .connection-area {
+            margin: 0 0 20px 0;
+            padding: 25px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 12px;
+            border: 1px solid #dee2e6;
+        }
+        .connection-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .connection-header h3 {
+            margin: 0;
+            color: #333;
+            font-size: 18px;
+        }
+        .connection-controls {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 15px;
+            align-items: end;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        .input-group input:focus {
+            border-color: #4CAF50;
+            outline: none;
+        }
+        .connect-btn {
+            background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+            color: white;
+            width: 100%;
+            pointer-events: auto !important;
+            cursor: pointer !important;
+        }
+        .connect-btn:hover {
+            background: linear-gradient(135deg, #1976D2 0%, #1565C0 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        .connect-btn:disabled {
+            background: #ccc !important;
+            cursor: not-allowed !important;
+            transform: none;
+            box-shadow: none;
+            pointer-events: auto !important;
+        }
+        .diagnose-btn {
+            background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+            color: white;
+            width: 100%;
+        }
+        .diagnose-btn:hover {
+            background: linear-gradient(135deg, #5a6268 0%, #495057 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        .control-area, .light-area {
+            margin: 0 0 20px 0;
+            padding: 25px;
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border-radius: 12px;
+            border: 1px solid #90caf9;
+        }
+        .control-area h3, .light-area h3 {
+            margin: 0 0 20px 0;
+            color: #1565c0;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        .control-grid {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        .control-row {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        .control-btn {
+            padding: 18px 25px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            min-width: 90px;
+            user-select: none;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        .control-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .control-btn.emergency {
+            background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+        }
+        .control-btn.emergency:hover {
+            background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%);
+        }
+        .control-btn:disabled, .control-btn.disabled {
+            background: linear-gradient(135deg, #ccc 0%, #999 100%);
+            color: #666;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .control-btn.emergency:disabled, .control-btn.emergency.disabled {
+            background: linear-gradient(135deg, #ccc 0%, #999 100%);
+        }
+        .light-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .light-btn {
+            background: linear-gradient(135deg, #FF9800 0%, #F57C00 100%);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .light-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        .light-btn.active {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+        }
+        .light-btn:disabled, .light-btn.disabled {
+            background: linear-gradient(135deg, #ccc 0%, #999 100%);
+            color: #666;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .voice-area {
+            margin: 0 0 20px 0;
+            padding: 25px;
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            border-radius: 12px;
+            border: 1px solid #a5d6a7;
+        }
+        .voice-area h3 {
+            margin: 0 0 20px 0;
+            color: #2e7d32;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        .voice-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .voice-settings {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .voice-select-group, .voice-rate-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .voice-select-group label, .voice-rate-group label {
+            font-weight: bold;
+            color: #333;
+            font-size: 13px;
+        }
+        .voice-select-group select {
+            padding: 8px 10px;
+            border: 2px solid #a5d6a7;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+            color: #333;
+            cursor: pointer;
+            box-sizing: border-box;
+        }
+        .voice-select-group select:focus {
+            border-color: #4CAF50;
+            outline: none;
+        }
+        .voice-rate-group input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #a5d6a7;
+            border-radius: 3px;
+            outline: none;
+            margin-top: 5px;
+        }
+        .voice-rate-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #43a047;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        .voice-btn-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 10px;
+        }
+        .voice-btn {
+            background: linear-gradient(135deg, #66bb6a 0%, #43a047 100%);
+            color: white;
+            padding: 14px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 15px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            width: 100%;
+        }
+        .voice-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+            background: linear-gradient(135deg, #43a047 0%, #2e7d32 100%);
+        }
+        .voice-btn:active {
+            transform: translateY(0);
+        }
+        .voice-stop-btn {
+            background: linear-gradient(135deg, #ef5350 0%, #e53935 100%);
+            color: white;
+            padding: 14px 15px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 15px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            width: 100%;
+        }
+        .voice-stop-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+            background: linear-gradient(135deg, #e53935 0%, #c62828 100%);
+        }
+        .voice-stop-btn:active {
+            transform: translateY(0);
+        }
+        .voice-status {
+            font-size: 12px;
+            color: #555;
+            text-align: center;
+            padding: 8px;
+            background: rgba(255,255,255,0.6);
+            border-radius: 6px;
+        }
+        .voice-status.speaking {
+            color: #2e7d32;
+            font-weight: 600;
+            background: rgba(200, 230, 201, 0.8);
+        }
+        .voice-status.error {
+            color: #c62828;
+            font-weight: 600;
+            background: rgba(255, 205, 210, 0.8);
+        }
+        .log-area {
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 12px;
+            border: 1px solid #dee2e6;
+            height: 250px;
+            display: flex;
+            flex-direction: column;
+        }
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .log-header h4 {
+            margin: 0;
+            color: #495057;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .small-btn {
+            padding: 6px 12px;
+            font-size: 12px;
+            background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+            color: white;
+            border-radius: 6px;
+            font-weight: 500;
+        }
+        .small-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .log-container {
+            flex: 1;
+            overflow-y: auto;
+            font-size: 12px;
+            line-height: 1.5;
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #dee2e6;
+        }
+        .log-entry {
+            padding: 4px 0;
+            border-bottom: 1px solid #f1f3f4;
+        }
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+        .log-time {
+            color: #6c757d;
+            font-weight: 600;
+        }
+        .log-message {
+            color: #495057;
+        }
+        .status {
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .connected {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .disconnected {
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            .container {
+                padding: 15px;
+                margin: 0;
+                border-radius: 10px;
+            }
+            h1 {
+                font-size: 22px;
+                margin-bottom: 15px;
+            }
+            .connection-area, .control-area, .light-area, .voice-area, .log-area {
+                padding: 15px;
+            }
+            .connection-controls {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            .control-btn {
+                padding: 15px 18px;
+                font-size: 14px;
+                min-width: 70px;
+            }
+            .control-row {
+                gap: 10px;
+            }
+            .light-controls {
+                flex-direction: column;
+                gap: 10px;
+            }
+            .light-btn {
+                width: 100%;
+                padding: 15px;
+            }
+            .voice-settings {
+                grid-template-columns: 1fr;
+            }
+            .voice-btn-row {
+                grid-template-columns: 1fr 1fr;
+            }
+            .log-area {
+                height: 200px;
+            }
+            .button {
+                padding: 12px 16px;
+                font-size: 13px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            body {
+                padding: 5px;
+            }
+            .container {
+                padding: 10px;
+            }
+            h1 {
+                font-size: 20px;
+            }
+            .connection-area, .control-area, .light-area, .voice-area, .log-area {
+                padding: 12px;
+            }
+            .control-btn {
+                padding: 12px 15px;
+                font-size: 13px;
+                min-width: 60px;
+            }
+            .control-row {
+                gap: 8px;
+            }
+            .log-area {
+                height: 180px;
+            }
+            .button {
+                padding: 10px 14px;
+                font-size: 12px;
+            }
+            .input-group input {
+                padding: 8px;
+                font-size: 14px;
+            }
+            .status {
+                padding: 10px 15px;
+                font-size: 13px;
+            }
+        }
+        
+        /* 移动端触摸优化 */
+        @media (max-width: 768px) {
+            * {
+                -webkit-tap-highlight-color: rgba(0,0,0,0);
+            }
+            body {
+                touch-action: pan-x pan-y;
+                -webkit-user-select: none;
+                -moz-user-select: none;
+                -ms-user-select: none;
+                user-select: none;
+            }
+            button, .button, .control-btn, .light-btn, .voice-btn, .voice-stop-btn, .connect-btn, .diagnose-btn, .small-btn {
+                touch-action: manipulation !important;
+                pointer-events: auto !important;
+                cursor: pointer !important;
+                -webkit-user-select: none !important;
+                user-select: none !important;
+                min-height: 44px;
+                min-width: 44px;
+                -webkit-touch-callout: none;
+                -webkit-tap-highlight-color: transparent;
+            }
+            input, textarea {
+                touch-action: manipulation !important;
+                pointer-events: auto !important;
+                -webkit-user-select: text !important;
+                user-select: text !important;
+            }
+            .input-group input {
+                -webkit-appearance: none;
+                border-radius: 8px;
+                font-size: 16px;
+            }
+            .control-grid {
+                gap: 15px;
+            }
+            .control-row {
+                gap: 12px;
+            }
+            .connection-controls {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            .connection-controls .input-group {
+                margin-bottom: 0;
+            }
+        }
+        
+        @media (max-width: 360px) {
+            .control-btn {
+                padding: 12px 10px;
+                font-size: 12px;
+                min-width: 50px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚗 智能小车控制面板</h1>
+        
+        <div class="status-bar">
+            <div id="status" class="status disconnected">🔴 未连接</div>
+        </div>
+        
+        <!-- IP连接区域 -->
+        <div class="connection-area">
+            <div class="connection-header">
+                <h3>🌐 网络连接</h3>
+            </div>
+            <div class="connection-controls">
+                <div class="input-group">
+                    <label for="ipInput">ESP32 IP地址:</label>
+                    <input type="text" id="ipInput" placeholder="例如: 192.168.4.1" value="192.168.4.1">
+                </div>
+                <button id="connectBtn" class="button connect-btn" onclick="toggleConnection()">连接</button>
+                <button class="button diagnose-btn" onclick="diagnoseConnection()">诊断</button>
+            </div>
+        </div>
+        
+        <!-- 小车控制区域 -->
+        <div id="controlArea" class="control-area">
+            <h3>🎮 小车控制</h3>
+            <div class="control-grid">
+                        <div class="control-row">
+                            <button class="control-btn" onmousedown="pressMove('forward')" onmouseup="releaseMove()" ontouchstart="pressMove('forward')" ontouchend="releaseMove()">⬆️ 前进</button>
+                        </div>
+                        <div class="control-row">
+                            <button class="control-btn" onmousedown="pressMove('left')" onmouseup="releaseMove()" ontouchstart="pressMove('left')" ontouchend="releaseMove()">⬅️ 左转</button>
+                            <button class="control-btn emergency" onclick="emergencyStop()">🛑 停止</button>
+                            <button class="control-btn" onmousedown="pressMove('right')" onmouseup="releaseMove()" ontouchstart="pressMove('right')" ontouchend="releaseMove()">➡️ 右转</button>
+                        </div>
+                        <div class="control-row">
+                            <button class="control-btn" onmousedown="pressMove('backward')" onmouseup="releaseMove()" ontouchstart="pressMove('backward')" ontouchend="releaseMove()">⬇️ 后退</button>
+                        </div>
+                    </div>
+        </div>
+        
+        <!-- 灯光控制区域 -->
+        <div id="lightArea" class="light-area">
+            <h3>💡 灯光控制</h3>
+            <div class="light-controls">
+                <button class="button light-btn" onclick="toggleLight()">
+                    <span id="frontLightText">🔆 开启前灯</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 粤语语音播放区域 -->
+        <div class="voice-area">
+            <h3>🗣️ 粤语语音播放</h3>
+            <div class="voice-controls">
+                <div class="input-group">
+                    <label for="voiceInput">播放文字:</label>
+                    <input type="text" id="voiceInput" value="大家好，我是未来科技盒" placeholder="输入要播放的文字（粤语朗读）">
+                </div>
+                <div class="voice-settings">
+                    <div class="voice-select-group">
+                        <label for="voiceSelect">粤语声音:</label>
+                        <select id="voiceSelect">
+                            <option value="">加载中...</option>
+                        </select>
+                    </div>
+                    <div class="voice-rate-group">
+                        <label for="voiceRate">语速: <span id="rateValue">1.0</span></label>
+                        <input type="range" id="voiceRate" min="0.5" max="2" step="0.1" value="1">
+                    </div>
+                </div>
+                <div class="voice-btn-row">
+                    <button class="button voice-btn" onclick="playCantonese()">🔊 播放粤语</button>
+                    <button class="button voice-stop-btn" onclick="stopVoice()">⏹️ 停止</button>
+                </div>
+                <div id="voiceStatus" class="voice-status">💡 支持电脑和手机播放粤语，Edge 浏览器效果最佳</div>
+            </div>
+        </div>
+        
+        <!-- 操作日志 -->
+        <div id="logArea" class="log-area">
+            <div class="log-header">
+                <h4>📝 操作日志</h4>
+                <button class="button small-btn" onclick="clearLogs()">清空</button>
+            </div>
+            <div id="logContainer" class="log-container"></div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let websocket = null;
+        let isConnected = false;
+        let moveTimer = null;
+        let frontLightOn = false;
+        let logs = [];
+
+        // 页面加载完成后初始化
+        window.onload = function() {
+            addLog('小车控制面板启动');
+            
+            // 初始化移动端优化
+            initMobileOptimization();
+            
+            // 尝试从本地存储读取上次的IP地址
+            const savedIP = localStorage.getItem('esp32_ip');
+            if (savedIP) {
+                document.getElementById('ipInput').value = savedIP;
+                addLog(`读取到上次保存的IP: ${savedIP}`);
+            }
+            
+            // 初始化按钮状态为禁用
+            updateControlButtons(false);
+            
+            addLog('所有按钮初始化完成');
+        };
+
+        // 切换连接状态
+        function toggleConnection() {
+            if (isConnected) {
+                disconnect();
+            } else {
+                connect();
+            }
+        }
+
+        // 连接WebSocket
+        async function connect() {
+            const ipInput = document.getElementById('ipInput');
+            const esp32IP = ipInput.value.trim();
+            
+            if (!esp32IP) {
+                alert('请输入ESP32的IP地址');
+                return;
+            }
+
+            addLog(`🔍 开始连接诊断...`);
+            addLog(`📍 目标IP: ${esp32IP}`);
+            addLog(`🔌 WebSocket端口: 81`);
+            
+            // 尝试ping测试（通过HTTP请求）
+            try {
+                addLog(`🌐 测试网络连通性...`);
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 3000);
+                
+                const response = await fetch(`http://${esp32IP}/`, {
+                    method: 'GET',
+                    mode: 'no-cors',
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+                addLog(`✅ HTTP连接测试完成`);
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    addLog(`⚠️ HTTP连接超时 - 但这可能是正常的，继续尝试WebSocket连接`);
+                } else {
+                    addLog(`⚠️ HTTP连接测试: ${error.message}`);
+                }
+            }
+
+            const wsUrl = `ws://${esp32IP}:81/`;
+            addLog(`🚀 正在连接WebSocket: ${wsUrl}`);
+            updateStatus('连接中...', false);
+            updateConnectButton('连接中...', true);
+
+            try {
+                websocket = new WebSocket(wsUrl);
+                
+                // 设置连接超时
+                const connectionTimeout = setTimeout(() => {
+                    if (websocket.readyState === WebSocket.CONNECTING) {
+                        addLog(`⏰ 连接超时 - ESP32可能未启动或IP地址错误`);
+                        websocket.close();
+                        updateStatus('连接超时', false);
+                        updateConnectButton('连接', false);
+                    }
+                }, 10000);
+
+                websocket.onopen = function() {
+                    clearTimeout(connectionTimeout);
+                    isConnected = true;
+                    updateStatus(`已连接到 ${esp32IP}`, true);
+                    updateConnectButton('断开连接', false);
+                    addLog('✅ WebSocket连接成功');
+                    
+                    localStorage.setItem('esp32_ip', esp32IP);
+                    updateControlButtons(true);
+                    sendCommand('system:INIT');
+                };
+
+                websocket.onmessage = function(event) {
+                    const message = event.data;
+                    addLog(`📨 收到消息: ${message}`);
+                    handleMessage(message);
+                };
+
+                websocket.onerror = function(error) {
+                    console.error('WebSocket错误详情:', error);
+                    addLog(`❌ WebSocket连接错误`);
+                    addLog('🔍 可能原因: 1)IP地址错误 2)ESP32未启动WebSocket服务 3)端口81被占用 4)网络不通');
+                    updateStatus('连接错误 - 检查IP和设备', false);
+                    updateConnectButton('连接', false);
+                };
+
+                websocket.onclose = function(event) {
+                    isConnected = false;
+                    updateStatus('连接已断开', false);
+                    updateConnectButton('连接', false);
+                    
+                    let closeReason = '';
+                    switch(event.code) {
+                        case 1000: closeReason = '正常关闭'; break;
+                        case 1001: closeReason = '端点离开'; break;
+                        case 1002: closeReason = '协议错误'; break;
+                        case 1003: closeReason = '不支持的数据类型'; break;
+                        case 1006: closeReason = '连接异常关闭 - 可能是网络问题或ESP32未响应'; break;
+                        case 1011: closeReason = '服务器错误'; break;
+                        default: closeReason = `未知错误 (代码: ${event.code})`;
+                    }
+                    
+                    addLog(`🔌 WebSocket连接已断开 - ${closeReason}`);
+                    if (event.code === 1006) {
+                        addLog('💡 建议检查: 1)ESP32是否正常运行 2)IP地址是否正确 3)网络连接是否正常');
+                    }
+                    
+                    updateControlButtons(false);
+                    
+                    if (moveTimer) {
+                        clearInterval(moveTimer);
+                        moveTimer = null;
+                    }
+                };
+
+            } catch (error) {
+                addLog(`❌ 连接失败: ${error.message}`);
+                updateStatus('连接失败', false);
+                updateConnectButton('连接', false);
+            }
+        }
+
+        // 网络诊断功能
+        async function diagnoseConnection() {
+            const ipInput = document.getElementById('ipInput');
+            const esp32IP = ipInput.value.trim();
+            
+            if (!esp32IP) {
+                alert('请先输入ESP32的IP地址');
+                return;
+            }
+
+            addLog(`🔍 开始网络诊断 - 目标: ${esp32IP}`);
+            
+            const ipRegex = /^(\d{1,3}\.){3}\d{1,3}$/;
+            if (!ipRegex.test(esp32IP)) {
+                addLog(`❌ IP地址格式错误: ${esp32IP}`);
+                addLog(`💡 正确格式示例: 192.168.4.1`);
+                return;
+            }
+            addLog(`✅ IP地址格式正确`);
+
+            addLog(`🌐 测试HTTP连接 (http://${esp32IP}/)...`);
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 5000);
+                
+                const response = await fetch(`http://${esp32IP}/`, {
+                    method: 'GET',
+                    mode: 'no-cors',
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+                addLog(`✅ HTTP连接测试通过`);
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    addLog(`⚠️ HTTP连接超时 - 设备可能无响应`);
+                } else {
+                    addLog(`❌ HTTP连接失败: ${error.message}`);
+                }
+            }
+
+            addLog(`🔌 测试WebSocket连接 (ws://${esp32IP}:81/)...`);
+            try {
+                const testWs = new WebSocket(`ws://${esp32IP}:81/`);
+                
+                const testPromise = new Promise((resolve, reject) => {
+                    const timeout = setTimeout(() => {
+                        testWs.close();
+                        reject(new Error('WebSocket连接超时'));
+                    }, 8000);
+
+                    testWs.onopen = function() {
+                        clearTimeout(timeout);
+                        addLog(`✅ WebSocket连接测试成功`);
+                        testWs.close();
+                        resolve();
+                    };
+
+                    testWs.onerror = function(error) {
+                        clearTimeout(timeout);
+                        reject(error);
+                    };
+
+                    testWs.onclose = function(event) {
+                        if (event.code !== 1000) {
+                            clearTimeout(timeout);
+                            reject(new Error(`WebSocket关闭异常: ${event.code}`));
+                        }
+                    };
+                });
+
+                await testPromise;
+                addLog(`🎉 网络诊断完成 - 连接正常，可以尝试正式连接`);
+                
+            } catch (error) {
+                addLog(`❌ WebSocket连接测试失败: ${error.message}`);
+                addLog(`🔧 可能的解决方案:`);
+                addLog(`   • 确认ESP32已启动并运行WebSocket服务`);
+                addLog(`   • 检查ESP32代码中WebSocket端口是否为81`);
+                addLog(`   • 确认设备与电脑在同一网络`);
+                addLog(`   • 尝试重启ESP32设备`);
+            }
+        }
+
+        // 断开连接
+        function disconnect() {
+            if (websocket) {
+                websocket.close();
+                websocket = null;
+            }
+            
+            isConnected = false;
+            updateStatus('未连接', false);
+            updateConnectButton('连接', false);
+            addLog('主动断开连接');
+            
+            updateControlButtons(false);
+            
+            if (moveTimer) {
+                clearInterval(moveTimer);
+                moveTimer = null;
+            }
+        }
+
+        // 处理收到的消息
+        function handleMessage(message) {
+            try {
+                const data = JSON.parse(message);
+                
+                if (data.type === 'status') {
+                    frontLightOn = data.frontLight || false;
+                    updateLightButtons();
+                }
+            } catch (e) {
+                const msg = message.toString().trim();
+                const upperMsg = msg.toUpperCase();
+                
+                if (upperMsg.includes('LIGHT:LIGHT_ON') || upperMsg.includes('LIGHT_ON')) {
+                    frontLightOn = true;
+                    updateLightButtons();
+                } else if (upperMsg.includes('LIGHT:LIGHT_OFF') || upperMsg.includes('LIGHT_OFF')) {
+                    frontLightOn = false;
+                    updateLightButtons();
+                }
+            }
+        }
+
+        // 发送命令到ESP32
+        function sendCommand(command, params = {}) {
+            if (!isConnected || !websocket) {
+                addLog('设备未连接，无法发送命令');
+                return false;
+            }
+
+            let message = '';
+            
+            switch(command) {
+                case 'move':
+                    const directionMap = {
+                        'forward': 'F',
+                        'backward': 'B',
+                        'left': 'L',
+                        'right': 'R'
+                    };
+                    message = `move:${directionMap[params.direction] || 'S'}`;
+                    break;
+                    
+                case 'stop':
+                case 'emergency_stop':
+                    message = 'move:S';
+                    break;
+                    
+                case 'light':
+                    message = `light:${params.action === 'on' ? 'LIGHT_ON' : 'LIGHT_OFF'}`;
+                    break;
+                    
+                default:
+                    message = command;
+            }
+
+            try {
+                websocket.send(message);
+                addLog(`发送命令: ${message}`);
+                return true;
+            } catch (error) {
+                addLog(`发送失败: ${error}`);
+                return false;
+            }
+        }
+
+        // 按下方向按钮：发送一次方向指令
+        function pressMove(direction) {
+            if (!isConnected) {
+                addLog('设备未连接，无法移动');
+                return;
+            }
+            
+            sendCommand('move', { direction: direction });
+            addLog(`开始${getDirectionName(direction)}`);
+        }
+
+        // 松开方向按钮：发送一次停止指令
+        function releaseMove() {
+            if (!isConnected) return;
+            
+            sendCommand('stop');
+            addLog('停止移动');
+        }
+
+        // 紧急停止
+        function emergencyStop() {
+            sendCommand('emergency_stop');
+            addLog('紧急停止');
+        }
+
+        // 切换前灯
+        function toggleLight() {
+            if (!isConnected) {
+                addLog('设备未连接，无法控制灯光');
+                return;
+            }
+            
+            sendCommand('light', {
+                action: frontLightOn ? 'off' : 'on'
+            });
+
+            frontLightOn = !frontLightOn;
+            addLog(`${frontLightOn ? '开启' : '关闭'}前灯`);
+            updateLightButtons();
+        }
+
+        // 更新灯光按钮状态
+        function updateLightButtons() {
+            const frontBtn = document.getElementById('frontLightText');
+            frontBtn.textContent = frontLightOn ? '🔅 关闭前灯' : '🔆 开启前灯';
+            frontBtn.parentElement.className = `button light-btn ${frontLightOn ? 'active' : ''}`;
+        }
+
+        // ========== 粤语语音播放（多引擎方案）==========
+        const synth = window.speechSynthesis;
+        let cantoneseVoices = [];
+        let allVoices = [];
+        let voicesLoaded = false;
+        let useOnlineTTS = false;  // 是否使用在线TTS
+        let currentAudio = null;   // 当前播放的audio元素
+
+        // 加载并筛选粤语声音
+        function loadVoices() {
+            if (!synth) return;
+            allVoices = synth.getVoices();
+            
+            // 筛选粤语/香港中文声音
+            cantoneseVoices = allVoices.filter(v => {
+                const lang = v.lang.toLowerCase();
+                const name = v.name.toLowerCase();
+                return lang.includes('zh-hk') || 
+                       lang.includes('zh_hk') ||
+                       lang.includes('yue') ||
+                       name.includes('cantonese') ||
+                       name.includes('hong kong') ||
+                       name.includes('hongkong') ||
+                       name.includes('hiugaai') ||
+                       name.includes('hiumaan') ||
+                       name.includes('wanlung');
+            });
+
+            const select = document.getElementById('voiceSelect');
+            select.innerHTML = '';
+
+            if (cantoneseVoices.length > 0) {
+                // 有浏览器内置粤语声音
+                useOnlineTTS = false;
+                cantoneseVoices.forEach((voice, index) => {
+                    const option = document.createElement('option');
+                    option.value = index;
+                    let displayName = voice.name;
+                    if (displayName.includes('HiuGaai')) displayName = '曉佳 HiuGaai（女声·活泼）';
+                    else if (displayName.includes('HiuMaan')) displayName = '曉曼 HiuMaan（女声·温柔）';
+                    else if (displayName.includes('WanLung')) displayName = '雲龍 WanLung（男声）';
+                    else displayName = voice.name.replace('Microsoft ', '').replace(' Online (Natural)', '');
+                    option.textContent = displayName;
+                    select.appendChild(option);
+                });
+                updateVoiceStatus('success', `✅ 找到 ${cantoneseVoices.length} 个粤语声音（浏览器内置）`);
+                voicesLoaded = true;
+            } else {
+                // 没有内置粤语声音，切换为在线TTS模式
+                useOnlineTTS = true;
+                setupOnlineTTSOptions();
+                voicesLoaded = true;
+            }
+
+            addLog(`语音引擎加载完成，共 ${allVoices.length} 个声音，粤语 ${cantoneseVoices.length} 个`);
+            if (useOnlineTTS) {
+                addLog('📡 将使用在线TTS引擎播放粤语');
+            }
+        }
+
+        // 设置在线TTS选项
+        function setupOnlineTTSOptions() {
+            const select = document.getElementById('voiceSelect');
+            select.innerHTML = '';
+            
+            const voices = [
+                { value: 'online_female1', text: '粤语女声（在线）' },
+                { value: 'online_female2', text: '粤语女声2（在线）' },
+                { value: 'online_male1', text: '粤语男声（在线）' }
+            ];
+            
+            voices.forEach(v => {
+                const option = document.createElement('option');
+                option.value = v.value;
+                option.textContent = v.text;
+                select.appendChild(option);
+            });
+            
+            updateVoiceStatus('success', '✅ 在线粤语引擎就绪（支持所有设备）');
+        }
+
+        // 声音加载事件
+        if (synth) {
+            loadVoices();
+            synth.onvoiceschanged = function() {
+                loadVoices();
+            };
+            // 延迟加载兼容
+            setTimeout(() => {
+                if (!voicesLoaded) loadVoices();
+            }, 1000);
+            // 再次延迟尝试（某些手机加载较慢）
+            setTimeout(() => {
+                if (!voicesLoaded) loadVoices();
+            }, 3000);
+        } else {
+            // 浏览器完全不支持 speechSynthesis，直接用在线方案
+            useOnlineTTS = true;
+            setupOnlineTTSOptions();
+            voicesLoaded = true;
+            addLog('📡 浏览器不支持内置语音引擎，将使用在线TTS');
+        }
+
+        // 语速滑块
+        document.getElementById('voiceRate').addEventListener('input', function() {
+            document.getElementById('rateValue').textContent = parseFloat(this.value).toFixed(1);
+        });
+
+        // ========== 在线TTS播放方法 ==========
+        // 方法1: 使用免费的 ResponsiveVoice API (备用)
+        // 方法2: 使用 Google Translate TTS（最广泛兼容）
+        // 方法3: 使用 SpeechSynthesis 兼容模式
+
+        function playOnlineTTS(text, rate) {
+            return new Promise((resolve, reject) => {
+                // 停止之前的音频
+                if (currentAudio) {
+                    currentAudio.pause();
+                    currentAudio = null;
+                }
+
+                updateVoiceStatus('speaking', '🔊 正在加载粤语语音...');
+                
+                // 文字长度限制（Google TTS限制约200字）
+                const maxLen = 200;
+                const textToSpeak = text.length > maxLen ? text.substring(0, maxLen) : text;
+                
+                // Google Translate TTS — 粤语代码 zh-yue 或 zh-HK
+                const encodedText = encodeURIComponent(textToSpeak);
+                
+                // 尝试多个TTS源
+                const ttsSources = [
+                    // Google Translate TTS (粤语)
+                    `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodedText}&tl=zh-yue&client=tw-ob`,
+                    // Google Translate TTS (香港中文)
+                    `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodedText}&tl=zh-HK&client=tw-ob`,
+                    // 备用: 使用 yue 语言代码
+                    `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodedText}&tl=yue&client=tw-ob`
+                ];
+
+                let sourceIndex = 0;
+
+                function tryNextSource() {
+                    if (sourceIndex >= ttsSources.length) {
+                        // 所有在线源都失败了，尝试浏览器内置回退
+                        tryBrowserFallback(text, rate, resolve, reject);
+                        return;
+                    }
+
+                    const audio = new Audio();
+                    currentAudio = audio;
+                    
+                    audio.src = ttsSources[sourceIndex];
+                    audio.playbackRate = rate;
+
+                    audio.oncanplaythrough = function() {
+                        audio.play().then(() => {
+                            updateVoiceStatus('speaking', '🔊 正在播放粤语...');
+                            addLog(`🔊 开始播放粤语（在线引擎）: "${textToSpeak}"`);
+                        }).catch(err => {
+                            addLog(`⚠️ 播放被浏览器阻止，尝试下一个源...`);
+                            sourceIndex++;
+                            tryNextSource();
+                        });
+                    };
+
+                    audio.onended = function() {
+                        currentAudio = null;
+                        updateVoiceStatus('success', '✅ 播放完成');
+                        addLog('✅ 粤语播放完成');
+                        resolve();
+                    };
+
+                    audio.onerror = function() {
+                        addLog(`⚠️ 在线TTS源${sourceIndex + 1}加载失败，尝试下一个...`);
+                        sourceIndex++;
+                        tryNextSource();
+                    };
+
+                    // 超时处理
+                    setTimeout(() => {
+                        if (audio.readyState < 3 && sourceIndex < ttsSources.length) {
+                            addLog(`⚠️ 在线TTS源${sourceIndex + 1}加载超时`);
+                            audio.src = '';
+                            sourceIndex++;
+                            tryNextSource();
+                        }
+                    }, 8000);
+                }
+
+                tryNextSource();
+            });
+        }
+
+        // 浏览器内置回退（即使没有粤语声音，也尝试用zh-HK设置播放）
+        function tryBrowserFallback(text, rate, resolve, reject) {
+            if (!synth) {
+                updateVoiceStatus('error', '❌ 在线TTS不可用，浏览器也不支持语音合成');
+                reject(new Error('No TTS available'));
+                return;
+            }
+
+            addLog('📡 在线TTS不可用，尝试浏览器内置引擎...');
+            
+            synth.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'zh-HK';
+            utterance.rate = rate;
+            utterance.pitch = 1;
+            utterance.volume = 1;
+
+            // 尝试找任何中文声音
+            const anyChineseVoice = allVoices.find(v => {
+                const lang = v.lang.toLowerCase();
+                return lang.includes('zh') || lang.includes('chinese');
+            });
+            if (anyChineseVoice) {
+                utterance.voice = anyChineseVoice;
+                addLog(`使用中文声音: ${anyChineseVoice.name}`);
+            }
+
+            utterance.onstart = function() {
+                updateVoiceStatus('speaking', '🔊 正在播放（浏览器引擎）...');
+                addLog(`🔊 使用浏览器引擎播放: "${text}"`);
+            };
+            utterance.onend = function() {
+                updateVoiceStatus('success', '✅ 播放完成');
+                addLog('✅ 播放完成');
+                resolve();
+            };
+            utterance.onerror = function(event) {
+                if (event.error !== 'canceled') {
+                    updateVoiceStatus('error', `❌ 播放失败: ${event.error}`);
+                    addLog(`❌ 播放失败: ${event.error}`);
+                }
+                reject(new Error(event.error));
+            };
+
+            synth.speak(utterance);
+
+            // 移动端resume兼容
+            if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+                const resumeTimer = setInterval(() => {
+                    if (!synth.speaking) {
+                        clearInterval(resumeTimer);
+                    } else {
+                        synth.resume();
+                    }
+                }, 3000);
+            }
+        }
+
+        // ========== 主播放函数 ==========
+        function playCantonese() {
+            const text = document.getElementById('voiceInput').value.trim();
+            if (!text) {
+                alert('请输入要播放的文字');
+                return;
+            }
+
+            const rate = parseFloat(document.getElementById('voiceRate').value);
+
+            // 停止当前播放
+            stopVoice();
+
+            if (useOnlineTTS) {
+                // 在线TTS模式（手机端通常走这里）
+                playOnlineTTS(text, rate).catch(err => {
+                    addLog(`❌ 所有播放方式均失败: ${err.message}`);
+                });
+            } else {
+                // 浏览器内置粤语声音模式（电脑Edge/Chrome通常走这里）
+                playWithBrowserTTS(text, rate);
+            }
+        }
+
+        // 使用浏览器内置TTS播放
+        function playWithBrowserTTS(text, rate) {
+            synth.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'zh-HK';
+            
+            const selectEl = document.getElementById('voiceSelect');
+            const selectedValue = selectEl.value;
+            
+            if (cantoneseVoices.length > 0) {
+                utterance.voice = cantoneseVoices[parseInt(selectedValue)];
+            }
+
+            utterance.rate = rate;
+            utterance.pitch = 1;
+            utterance.volume = 1;
+
+            utterance.onstart = function() {
+                updateVoiceStatus('speaking', '🔊 正在播放粤语...');
+                addLog(`🔊 开始播放粤语: "${text}"`);
+            };
+
+            utterance.onend = function() {
+                updateVoiceStatus('success', '✅ 播放完成');
+                addLog('✅ 粤语播放完成');
+            };
+
+            utterance.onerror = function(event) {
+                if (event.error === 'canceled') return;
+                
+                let errMsg = '播放失败';
+                switch(event.error) {
+                    case 'interrupted': errMsg = '播放被中断'; break;
+                    case 'audio-busy': errMsg = '音频设备繁忙'; break;
+                    case 'network': errMsg = '网络错误'; break;
+                    case 'not-allowed': errMsg = '未授权播放，请点击页面后重试'; break;
+                    default: errMsg = `播放错误: ${event.error}`;
+                }
+                
+                // 浏览器内置失败时，自动尝试在线TTS
+                addLog(`⚠️ 浏览器引擎失败(${errMsg})，自动切换在线TTS...`);
+                playOnlineTTS(text, rate).catch(() => {
+                    updateVoiceStatus('error', `❌ ${errMsg}（所有方式均失败）`);
+                });
+            };
+
+            synth.speak(utterance);
+
+            // 移动端resume兼容
+            if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+                const resumeTimer = setInterval(() => {
+                    if (!synth.speaking) {
+                        clearInterval(resumeTimer);
+                    } else {
+                        synth.resume();
+                    }
+                }, 3000);
+            }
+        }
+
+        // 停止语音播放
+        function stopVoice() {
+            // 停止浏览器内置TTS
+            if (synth) {
+                synth.cancel();
+            }
+            // 停止在线音频
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio.currentTime = 0;
+                currentAudio = null;
+            }
+            updateVoiceStatus('info', '⏹️ 已停止播放');
+            addLog('⏹️ 停止粤语播放');
+        }
+
+        // 更新语音状态显示
+        function updateVoiceStatus(type, message) {
+            const statusEl = document.getElementById('voiceStatus');
+            statusEl.textContent = message;
+            statusEl.className = 'voice-status';
+            if (type === 'speaking') statusEl.classList.add('speaking');
+            else if (type === 'error') statusEl.classList.add('error');
+        }
+
+        // 获取方向名称
+        function getDirectionName(direction) {
+            const names = {
+                'forward': '前进',
+                'backward': '后退',
+                'left': '左转',
+                'right': '右转'
+            };
+            return names[direction] || direction;
+        }
+
+        // 更新连接状态显示
+        function updateStatus(message, connected) {
+            const statusElement = document.getElementById('status');
+            const icon = connected ? '🟢' : '🔴';
+            statusElement.textContent = `${icon} ${message}`;
+            statusElement.className = 'status ' + (connected ? 'connected' : 'disconnected');
+        }
+
+        // 更新连接按钮状态
+        function updateConnectButton(text, disabled) {
+            const connectBtn = document.getElementById('connectBtn');
+            connectBtn.textContent = text;
+            connectBtn.disabled = disabled;
+        }
+
+        // 更新控制按钮状态
+        function updateControlButtons(enabled) {
+            const controlBtns = document.querySelectorAll('.control-btn');
+            const lightBtns = document.querySelectorAll('.light-btn');
+            
+            controlBtns.forEach(btn => {
+                if (enabled) {
+                    btn.classList.remove('disabled');
+                    btn.disabled = false;
+                } else {
+                    btn.classList.add('disabled');
+                    btn.disabled = true;
+                }
+            });
+            
+            lightBtns.forEach(btn => {
+                if (enabled) {
+                    btn.classList.remove('disabled');
+                    btn.disabled = false;
+                } else {
+                    btn.classList.add('disabled');
+                    btn.disabled = true;
+                }
+            });
+        }
+
+        // 添加日志
+        function addLog(message) {
+            const now = new Date();
+            const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+            
+            logs.push({
+                time: timeStr,
+                message: message
+            });
+
+            if (logs.length > 50) {
+                logs.shift();
+            }
+
+            updateLogDisplay();
+        }
+
+        // 更新日志显示
+        function updateLogDisplay() {
+            const logContainer = document.getElementById('logContainer');
+            logContainer.innerHTML = '';
+            
+            logs.forEach(log => {
+                const logEntry = document.createElement('div');
+                logEntry.className = 'log-entry';
+                logEntry.innerHTML = `<span class="log-time">[${log.time}]</span> <span class="log-message">${log.message}</span>`;
+                logContainer.appendChild(logEntry);
+            });
+            
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        // 清空日志
+        function clearLogs() {
+            if (confirm('确定要清空所有操作日志吗？')) {
+                logs = [];
+                updateLogDisplay();
+                addLog('日志已清空');
+            }
+        }
+
+        // 页面关闭时清理
+        window.addEventListener('beforeunload', function() {
+            if (moveTimer) {
+                clearInterval(moveTimer);
+            }
+            if (websocket) {
+                websocket.close();
+            }
+        });
+
+        // 网络状态监听
+        window.addEventListener('online', function() {
+            addLog('网络连接恢复');
+        });
+
+        window.addEventListener('offline', function() {
+            addLog('网络连接断开');
+            if (isConnected) {
+                disconnect();
+            }
+        });
+
+        // 移动端优化
+        function initMobileOptimization() {
+            if (window.innerWidth <= 768) {
+                let lastTouchEnd = 0;
+                document.addEventListener('touchend', function(e) {
+                    const now = (new Date()).getTime();
+                    if (now - lastTouchEnd <= 300) {
+                        e.preventDefault();
+                    }
+                    lastTouchEnd = now;
+                }, { passive: false });
+            }
+        }
+    </script>
+</body>
+</html>
